@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>パス単1級 クイズ</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
   :root {
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
+    --primary: #1a7a4a;
+    --primary-dark: #145e38;
     --success: #16a34a;
     --error: #dc2626;
     --warning: #d97706;
@@ -47,7 +48,44 @@
   .subtitle {
     color: var(--text-muted);
     font-size: 0.9rem;
-    margin-bottom: 32px;
+    margin-bottom: 0;
+  }
+
+  /* --- スタート画面ヘッダー --- */
+  .start-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .start-title { flex: 1; min-width: 0; }
+
+  .start-widget {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    cursor: pointer;
+  }
+  .start-widget:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+  .widget-donut-wrap {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+  }
+  .widget-streak {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
   }
 
   .card {
@@ -56,6 +94,7 @@
     padding: 28px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
     margin-bottom: 16px;
+    overflow: hidden;
   }
 
   .card h2 {
@@ -132,32 +171,33 @@
     font-size: 0.85rem;
   }
 
-  /* --- 方向選択 --- */
-  .direction-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+  /* --- 方向トグル --- */
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
   }
+  .card-header h2 { margin-bottom: 0; }
 
-  .dir-btn {
-    border: 2px solid var(--border);
-    border-radius: 8px;
-    padding: 14px;
-    background: white;
-    cursor: pointer;
-    text-align: center;
-    transition: all 0.15s;
-    font-size: 0.85rem;
-    line-height: 1.5;
-  }
-
-  .dir-btn:hover { border-color: var(--primary); }
-
-  .dir-btn.active {
-    border-color: var(--primary);
-    background: #eff6ff;
+  .dir-toggle {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--primary);
     color: var(--primary);
+    background: #f0fdf4;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    line-height: 1;
   }
+  .dir-toggle:hover { background: #dcfce7; }
+  .dir-toggle .toggle-icon { font-size: 0.8rem; }
 
   /* --- スタートボタン --- */
   .btn-primary {
@@ -407,6 +447,157 @@
     font-size: 0.8rem;
     margin-top: 6px;
   }
+
+  /* --- 学習記録画面 --- */
+  .record-link {
+    display: block;
+    text-align: center;
+    color: var(--primary);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    margin-top: 12px;
+    padding: 8px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    width: 100%;
+  }
+  .record-link:hover { text-decoration: underline; }
+
+  .records-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .records-header h1 { margin-bottom: 0; font-size: 1.4rem; }
+  .btn-icon {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .btn-icon:hover { background: var(--border); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+  .stat-card .stat-val {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-card .stat-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .chart-wrap { position: relative; height: 180px; }
+
+  /* --- ヒートマップ --- */
+  .heatmap-scroll { overflow-x: auto; padding-bottom: 4px; }
+  .heatmap {
+    display: grid;
+    grid-template-rows: repeat(7, 14px);
+    grid-auto-flow: column;
+    gap: 3px;
+    width: max-content;
+  }
+  .heatmap-cell {
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--border);
+  }
+  .heatmap-cell[data-level="1"] { background: #bbf7d0; }
+  .heatmap-cell[data-level="2"] { background: #4ade80; }
+  .heatmap-cell[data-level="3"] { background: #16a34a; }
+  .heatmap-cell[data-level="4"] { background: #14532d; }
+  .heatmap-months {
+    display: flex;
+    gap: 0;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  /* --- 苦手単語 --- */
+  .weak-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .weak-item:last-child { border-bottom: none; }
+  .weak-rank {
+    width: 22px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    flex-shrink: 0;
+    text-align: center;
+  }
+  .weak-word { font-weight: 700; flex: 1; }
+  .weak-meaning { color: var(--text-muted); font-size: 0.8rem; flex: 1.5; }
+  .weak-badge {
+    background: #fef2f2;
+    color: var(--error);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .empty-msg {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    padding: 24px 0;
+  }
+
+  /* --- でる度別ミニドーナツグリッド --- */
+  .level-donut-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 16px -28px -28px;
+    padding: 16px 10px 20px;
+    background: var(--bg);
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .level-donut-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+  .level-donut-card h3 {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+  .level-donut-wrap { position: relative; height: 80px; }
 </style>
 </head>
 <body>
@@ -414,11 +605,26 @@
 
   <!-- スタート画面 -->
   <div id="screen-start" class="screen active">
-    <h1>パス単1級</h1>
-    <p class="subtitle">英検1級 語彙クイズ — 1回10問・4択形式</p>
+    <div class="start-header">
+      <div class="start-title">
+        <h1>パス単1級</h1>
+        <p class="subtitle">英検1級 語彙クイズ — 1回10問・4択形式</p>
+      </div>
+      <div class="start-widget" id="start-widget" title="学習記録を見る">
+        <div class="widget-streak" id="widget-streak">🔥 0日</div>
+        <div class="widget-donut-wrap">
+          <canvas id="widget-chart"></canvas>
+        </div>
+      </div>
+    </div>
 
     <div class="card">
-      <h2>出題範囲</h2>
+      <div class="card-header">
+        <h2>出題範囲</h2>
+        <button class="dir-toggle" id="dir-toggle">
+          <span id="dir-toggle-label">英 → 日</span>
+        </button>
+      </div>
       <div class="level-grid">
         <button class="level-btn active" data-level="A">でる度A<span class="range">1〜700語</span></button>
         <button class="level-btn" data-level="B">でる度B<span class="range">701〜1400語</span></button>
@@ -433,14 +639,6 @@
         <span>番</span>
       </div>
       <div id="range-error" class="error-msg"></div>
-    </div>
-
-    <div class="card">
-      <h2>出題方向</h2>
-      <div class="direction-grid">
-        <button class="dir-btn active" data-dir="en2ja">英語 → 日本語<br><small style="color:var(--text-muted)">英単語を見て意味を選ぶ</small></button>
-        <button class="dir-btn" data-dir="ja2en">日本語 → 英語<br><small style="color:var(--text-muted)">意味を見て英単語を選ぶ</small></button>
-      </div>
     </div>
 
     <button class="btn-primary" id="btn-start">クイズをスタート</button>
@@ -476,7 +674,8 @@
 
   <!-- 結果画面 -->
   <div id="screen-result" class="screen">
-    <div class="card">
+    <div class="card" style="position:relative;">
+      <button id="btn-back" style="position:absolute;top:14px;right:14px;background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--text-muted);line-height:1;padding:4px;">×</button>
       <div class="score-circle">
         <span class="score-num" id="result-score">0</span>
         <span class="score-denom">/ 10</span>
@@ -485,12 +684,62 @@
       <div class="score-sub" id="result-sub"></div>
 
       <div class="btn-row">
-        <button class="btn-secondary" id="btn-retry">もう一度</button>
-        <button class="btn-primary" style="flex:1" id="btn-back">範囲を変える</button>
+        <button class="btn-primary" id="btn-retry">もう一度</button>
       </div>
 
       <h2 style="margin-top:28px;">問題の復習</h2>
       <div class="review-list" id="review-list"></div>
+    </div>
+  </div>
+
+  <!-- 学習記録画面 -->
+  <div id="screen-records" class="screen">
+    <div class="records-header">
+      <button class="btn-icon" id="btn-records-back">←</button>
+      <h1>学習記録</h1>
+    </div>
+
+    <!-- サマリー -->
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="rec-total">0</div>
+        <div class="stat-label">累計問題数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="rec-accuracy">―</div>
+        <div class="stat-label">累計正解数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="rec-streak">0</div>
+        <div class="stat-label">連続学習日数🔥</div>
+      </div>
+    </div>
+
+    <!-- 正解済み単語数 -->
+    <div class="card" style="margin-top:12px;">
+      <h2>正解済み単語数（2100語中）</h2>
+      <div class="chart-wrap" style="height:220px;"><canvas id="chart-level"></canvas></div>
+    </div>
+
+    <!-- 日別問題数（過去7日） -->
+    <div class="card">
+      <h2>過去7日間の学習量</h2>
+      <div class="chart-wrap"><canvas id="chart-daily"></canvas></div>
+    </div>
+
+    <!-- カレンダーヒートマップ -->
+    <div class="card">
+      <h2>学習カレンダー（過去10週）</h2>
+      <div class="heatmap-months" id="heatmap-months"></div>
+      <div class="heatmap-scroll">
+        <div class="heatmap" id="heatmap"></div>
+      </div>
+    </div>
+
+    <!-- 苦手単語トップ10 -->
+    <div class="card">
+      <h2>苦手単語 トップ10</h2>
+      <div id="weak-list"></div>
     </div>
   </div>
 
@@ -506,18 +755,21 @@
   let current = 0;
   let score = 0;
   let history = [];     // {word, answer, correct, userChoice}
+  let currentPool = []; // 現在の出題プール（もう一度用）
 
   // --- DOM ---
   const screens = {
     start: document.getElementById('screen-start'),
     quiz: document.getElementById('screen-quiz'),
     result: document.getElementById('screen-result'),
+    records: document.getElementById('screen-records'),
   };
 
   function showScreen(name) {
     Object.values(screens).forEach(s => s.classList.remove('active'));
     screens[name].classList.add('active');
     window.scrollTo(0, 0);
+    if (name === 'start') renderWidget();
   }
 
   // --- Inline data ---
@@ -536,12 +788,10 @@
   });
 
   // --- Direction buttons ---
-  document.querySelectorAll('.dir-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.dir-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedDir = btn.dataset.dir;
-    });
+  document.getElementById('dir-toggle').addEventListener('click', () => {
+    selectedDir = selectedDir === 'en2ja' ? 'ja2en' : 'en2ja';
+    document.getElementById('dir-toggle-label').textContent =
+      selectedDir === 'en2ja' ? '英 → 日' : '日 → 英';
   });
 
   // --- Start ---
@@ -571,6 +821,7 @@
       return;
     }
 
+    currentPool = pool;
     quiz = shuffle(pool).slice(0, 10);
     current = 0;
     score = 0;
@@ -616,11 +867,13 @@
       btn.addEventListener('click', () => selectAnswer(c, q, choices));
       container.appendChild(btn);
     });
+
+    speakWord(q.word);
   }
 
   function selectAnswer(chosen, correct, choices) {
     const isCorrect = chosen.id === correct.id;
-    if (isCorrect) score++;
+    if (isCorrect) { score++; } else { playWrongSound(); }
 
     // ボタン色付け
     const btns = document.querySelectorAll('.choice-btn');
@@ -650,6 +903,13 @@
     document.getElementById('next-wrap').classList.add('show');
     const nextBtn = document.getElementById('btn-next');
     nextBtn.textContent = current + 1 < quiz.length ? '次の問題 →' : '結果を見る';
+
+    // 単語別記録を保存（失敗してもクイズには影響しない）
+    const data = loadData();
+    if (!data.wordStats[correct.id]) data.wordStats[correct.id] = { correct: 0, wrong: 0 };
+    if (isCorrect) data.wordStats[correct.id].correct++;
+    else data.wordStats[correct.id].wrong++;
+    saveData(data);
   }
 
   document.getElementById('btn-next').addEventListener('click', () => {
@@ -664,6 +924,20 @@
   // --- Result ---
   function showResult() {
     showScreen('result');
+    // セッション記録を保存
+    const data = loadData();
+    const today = toDateStr(new Date());
+    data.sessions.push({ date: today, correct: score, total: quiz.length, level: selectedLevel });
+    // ストリーク更新
+    if (data.lastStudyDate === today) {
+      // 同日は変えない
+    } else if (data.lastStudyDate === toDateStr(new Date(Date.now() - 86400000))) {
+      data.streak = (data.streak || 0) + 1;
+    } else {
+      data.streak = 1;
+    }
+    data.lastStudyDate = today;
+    saveData(data);
     document.getElementById('result-score').textContent = score;
 
     const pct = (score / quiz.length) * 100;
@@ -696,7 +970,7 @@
   }
 
   document.getElementById('btn-retry').addEventListener('click', () => {
-    quiz = shuffle(quiz).slice();  // 同じ範囲でシャッフル
+    quiz = shuffle(currentPool).slice(0, 10);
     current = 0; score = 0; history = [];
     showScreen('quiz');
     renderQuestion();
@@ -705,6 +979,341 @@
   document.getElementById('btn-back').addEventListener('click', () => {
     showScreen('start');
   });
+
+
+  document.getElementById('btn-records-back').addEventListener('click', () => {
+    showScreen('start');
+  });
+
+  // --- Speech ---
+  const audioCache = {};
+
+  function speakWord(word) {
+    const cached = audioCache[word];
+    if (cached === null) { speakFallback(word); return; }
+    if (cached) { playAudio(cached); return; }
+
+    fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`)
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => {
+        const url = data.flatMap(e => e.phonetics ?? []).map(p => p.audio).find(a => a);
+        if (url) {
+          audioCache[word] = url;
+          playAudio(url);
+        } else {
+          audioCache[word] = null;
+          speakFallback(word);
+        }
+      })
+      .catch(() => {
+        audioCache[word] = null;
+        speakFallback(word);
+      });
+  }
+
+  function playAudio(url) {
+    new Audio(url).play().catch(() => speakFallback(''));
+  }
+
+  function speakFallback(word) {
+    if (!word || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(word);
+    utter.lang = 'en-US';
+    utter.rate = 0.9;
+    const voices = speechSynthesis.getVoices();
+    const en = voices.find(v => v.lang === 'en-US' && v.name.includes('Google'))
+            || voices.find(v => v.lang === 'en-US');
+    if (en) utter.voice = en;
+    speechSynthesis.speak(utter);
+  }
+
+  // --- Sound Effects ---
+  const ctx = window.AudioContext ? new AudioContext() : null;
+
+  function playCorrectSound() {
+    if (!ctx) return;
+    [[880, 0, 0.12], [1320, 0.13, 0.2]].forEach(([freq, start, end]) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.3, ctx.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + end);
+      o.start(ctx.currentTime + start);
+      o.stop(ctx.currentTime + end);
+    });
+  }
+
+  function playWrongSound() {
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sawtooth'; o.frequency.value = 160;
+    g.gain.setValueAtTime(0.35, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    o.start(ctx.currentTime);
+    o.stop(ctx.currentTime + 0.4);
+  }
+
+  // --- localStorage ---
+  const STORAGE_KEY = 'eikenQuizData';
+
+  function loadData() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) ||
+        { wordStats: {}, sessions: [], streak: 0, lastStudyDate: '' };
+    } catch { return { wordStats: {}, sessions: [], streak: 0, lastStudyDate: '' }; }
+  }
+
+  function saveData(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+  }
+
+  function toDateStr(d) {
+    return d.toISOString().slice(0, 10);
+  }
+
+  // --- 学習記録画面 ---
+  // --- スタートウィジェット ---
+  let chartWidget = null;
+
+  function renderWidget() {
+    const data = loadData();
+    const TOTAL_WORDS = 2100;
+    const masteredCount = Object.values(data.wordStats).filter(s => s.correct > 0).length;
+    const pct = Math.round(masteredCount / TOTAL_WORDS * 100);
+    const streak = data.streak || 0;
+
+    document.getElementById('widget-streak').textContent = `🔥 ${streak}日`;
+
+    const plugin = {
+      id: 'widgetCenter',
+      beforeDraw(chart) {
+        const { ctx, chartArea: { left, top, right, bottom } } = chart;
+        const cx = (left + right) / 2, cy = (top + bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold 0.95rem -apple-system, sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.fillText(pct + '%', cx, cy - 8);
+        ctx.font = '0.55rem -apple-system, sans-serif';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('正解済み', cx, cy + 8);
+        ctx.restore();
+      },
+    };
+    if (chartWidget) chartWidget.destroy();
+    chartWidget = new Chart(document.getElementById('widget-chart'), {
+      type: 'doughnut',
+      data: {
+        datasets: [{
+          data: [masteredCount, TOTAL_WORDS - masteredCount],
+          backgroundColor: ['#16a34a', '#e2e8f0'],
+          borderWidth: 0,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '68%',
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        animation: { duration: 600 },
+      },
+      plugins: [plugin],
+    });
+  }
+
+  document.getElementById('start-widget').addEventListener('click', () => {
+    showScreen('records');
+    renderRecords();
+  });
+
+  // 初期表示
+  renderWidget();
+
+  let chartLevel = null;
+  let chartDaily = null;
+
+  function makeDonutChart(canvasId, count, total, color, existing) {
+    const pct = Math.round(count / total * 100);
+    const plugin = {
+      id: 'ct_' + canvasId,
+      beforeDraw(chart) {
+        const { ctx, chartArea: { left, top, right, bottom } } = chart;
+        const cx = (left + right) / 2, cy = (top + bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold 1.15rem -apple-system, sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.fillText(pct + '%', cx, cy - 11);
+        ctx.font = '0.65rem -apple-system, sans-serif';
+        ctx.fillStyle = '#1a7a4a';
+        ctx.fillText(count + '/' + total, cx, cy + 9);
+        ctx.restore();
+      },
+    };
+    if (existing) existing.destroy();
+    return new Chart(document.getElementById(canvasId), {
+      type: 'doughnut',
+      data: { datasets: [{ data: [count, total - count], backgroundColor: [color, '#e2e8f0'], borderWidth: 0 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '70%',
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        animation: { animateRotate: true, duration: 800 },
+      },
+      plugins: [plugin],
+    });
+  }
+
+  function renderRecords() {
+    const data = loadData();
+    const sessions = data.sessions;
+    const wordStats = data.wordStats;
+
+    // サマリー
+    const totalQ = sessions.reduce((s, r) => s + r.total, 0);
+    const totalC = sessions.reduce((s, r) => s + r.correct, 0);
+    document.getElementById('rec-total').textContent = totalQ;
+    document.getElementById('rec-accuracy').textContent = totalC;
+    document.getElementById('rec-streak').textContent = data.streak || 0;
+
+    // 正解単語数ドーナツチャート（2100語中1度でも正解した単語数）
+    const TOTAL_WORDS = 2100;
+    const masteredCount = Object.values(wordStats).filter(s => s.correct > 0).length;
+    const masteredPct = Math.round(masteredCount / TOTAL_WORDS * 100);
+    const centerTextPlugin = {
+      id: 'centerText',
+      beforeDraw(chart) {
+        const { ctx, chartArea: { left, top, right, bottom } } = chart;
+        const cx = (left + right) / 2, cy = (top + bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 2rem -apple-system, sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.fillText(masteredPct + '%', cx, cy - 18);
+        ctx.font = 'bold 0.95rem -apple-system, sans-serif';
+        ctx.fillStyle = '#16a34a';
+        ctx.fillText(masteredCount + ' / ' + TOTAL_WORDS, cx, cy + 10);
+        ctx.font = '0.7rem -apple-system, sans-serif';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('正解済み単語', cx, cy + 30);
+        ctx.restore();
+      },
+    };
+    if (chartLevel) chartLevel.destroy();
+    chartLevel = new Chart(document.getElementById('chart-level'), {
+      type: 'doughnut',
+      data: {
+        datasets: [{
+          data: [masteredCount, TOTAL_WORDS - masteredCount],
+          backgroundColor: ['#16a34a', '#e2e8f0'],
+          borderWidth: 0,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '72%',
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        animation: { animateRotate: true, duration: 800 },
+      },
+      plugins: [centerTextPlugin],
+    });
+
+
+    // 過去7日間の学習量
+    const days7 = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(); d.setDate(d.getDate() - (6 - i));
+      return toDateStr(d);
+    });
+    const daily = days7.map(d => sessions.filter(s => s.date === d).reduce((s, r) => s + r.total, 0));
+    const dayLabels = days7.map(d => { const dt = new Date(d); return (dt.getMonth()+1) + '/' + dt.getDate(); });
+    if (chartDaily) chartDaily.destroy();
+    chartDaily = new Chart(document.getElementById('chart-daily'), {
+      type: 'bar',
+      data: {
+        labels: dayLabels,
+        datasets: [{ data: daily, backgroundColor: '#4ade80', borderRadius: 6, borderSkipped: false }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { min: 0, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+          x: { grid: { display: false } },
+        },
+      },
+    });
+
+    // ヒートマップ（過去70日）
+    const heatmap = document.getElementById('heatmap');
+    heatmap.innerHTML = '';
+    const monthsEl = document.getElementById('heatmap-months');
+    monthsEl.innerHTML = '';
+    const today = new Date();
+    const startDay = new Date(today); startDay.setDate(today.getDate() - 69);
+    // 月ラベル用
+    let lastMonth = -1;
+    let colCount = 0;
+    const monthSpans = [];
+    let curSpan = null;
+
+    for (let i = 0; i < 70; i++) {
+      const d = new Date(startDay); d.setDate(startDay.getDate() + i);
+      const ds = toDateStr(d);
+      const count = sessions.filter(s => s.date === ds).reduce((s, r) => s + r.total, 0);
+      const cell = document.createElement('div');
+      cell.className = 'heatmap-cell';
+      cell.title = `${ds}: ${count}問`;
+      if (count >= 20) cell.dataset.level = '4';
+      else if (count >= 10) cell.dataset.level = '3';
+      else if (count >= 5) cell.dataset.level = '2';
+      else if (count > 0) cell.dataset.level = '1';
+      heatmap.appendChild(cell);
+
+      const mo = d.getMonth();
+      if (mo !== lastMonth) {
+        lastMonth = mo;
+        curSpan = { month: mo + 1, cols: 1 };
+        monthSpans.push(curSpan);
+      } else if (curSpan) {
+        curSpan.cols++;
+      }
+    }
+    // 月ラベル（列幅 = 14px + 3px gap = 17px）
+    monthSpans.forEach(ms => {
+      const span = document.createElement('span');
+      span.textContent = ms.month + '月';
+      span.style.width = (Math.ceil(ms.cols / 7) * 17) + 'px';
+      span.style.display = 'inline-block';
+      span.style.flexShrink = '0';
+      monthsEl.appendChild(span);
+    });
+
+    // 苦手単語トップ10
+    const weakList = document.getElementById('weak-list');
+    const entries = Object.entries(wordStats)
+      .filter(([, s]) => s.wrong > 0)
+      .sort((a, b) => b[1].wrong - a[1].wrong)
+      .slice(0, 10);
+    if (!entries.length) {
+      weakList.innerHTML = '<div class="empty-msg">まだデータがありません</div>';
+    } else {
+      weakList.innerHTML = '';
+      entries.forEach(([id, s], i) => {
+        const w = words.find(x => x.id === Number(id));
+        if (!w) return;
+        const div = document.createElement('div');
+        div.className = 'weak-item';
+        div.innerHTML = `
+          <span class="weak-rank">${i + 1}</span>
+          <span class="weak-word">${w.word}</span>
+          <span class="weak-meaning">${w.meaning}</span>
+          <span class="weak-badge">✗ ${s.wrong}回</span>`;
+        weakList.appendChild(div);
+      });
+    }
+  }
 
   // --- Utility ---
   function shuffle(arr) {
